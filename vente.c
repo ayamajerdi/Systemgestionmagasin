@@ -95,12 +95,17 @@ int confirmerAchat(Panier *p, Produit produits[],
 
     printf("Confirmer l'achat ? (O/N) : ");
     scanf(" %c", &choix);
+scanf(" %c", &choix);
 
-    if (choix != 'O' && choix != 'o')
-    {
+if (choix != 'O' && choix != 'o')
+{
+    if (choix == 'N' || choix == 'n')
         printf("Achat annule. Stock inchange.\n");
-        return 0;
-    }
+    else
+        printf("Choix invalide. Achat annule.\n");
+
+    return 0;
+}
 
     // Paiement simule
     printf("\nPaiement en cours...\n");
