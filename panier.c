@@ -3,7 +3,6 @@
 #include <stdlib.h>
 #include "panier.h"
 
-// Initialiser le panier
 void initialiserPanier(Panier *p)
 {
     p->lignes = NULL;
@@ -11,21 +10,18 @@ void initialiserPanier(Panier *p)
     p->montantTotal = 0;
 }
 
-// Ajouter un produit au panier
 int ajouterAuPanier(Panier *p, Produit produits[],
                     int nbProduits, int idProduit, int quantite)
 {
     int i;
     int position = -1;
 
-    // Vérifier la quantité demandée
     if (quantite <= 0)
     {
         printf("Erreur : la quantite doit etre positive.\n");
         return 0;
     }
 
-    // Rechercher le produit dans la liste des produits
     for (i = 0; i < nbProduits; i++)
     {
         if (produits[i].id == idProduit)
@@ -35,14 +31,13 @@ int ajouterAuPanier(Panier *p, Produit produits[],
         }
     }
 
-    // Vérifier si le produit existe
     if (position == -1)
     {
         printf("Erreur : produit introuvable.\n");
         return 0;
     }
 
-    // Vérifier la disponibilité du stock
+
     if (quantite > produits[position].quantite)
     {
         printf("Erreur : stock insuffisant.\n");
@@ -97,23 +92,43 @@ int ajouterAuPanier(Panier *p, Produit produits[],
 
     return 1;
 }
-// Modifier la quantite d'un produit dans le panier
-int modifierQuantite(Panier *p, int idProduit, int nouvelleQuantite)
-{
-    int i;
 
-    if (nouvelleQuantite <= 0)
-    {
+int modifierQuantite(Panier *p, Produit produits[],
+                     int nbProduits, int idProduit,
+                     int nouvelleQuantite)
+{
+    int i, j;
+    int position = -1;
+
+    if (nouvelleQuantite <= 0) {
         printf("Erreur : la quantite doit etre positive.\n");
         return 0;
     }
 
-    for (i = 0; i < p->nombreLignes; i++)
-    {
-        if (p->lignes[i].idProduit == idProduit)
-        {
-            p->lignes[i].quantite = nouvelleQuantite;
+    /* Rechercher le produit dans le catalogue */
+    for (j = 0; j < nbProduits; j++) {
+        if (produits[j].id == idProduit) {
+            position = j;
+            break;
+        }
+    }
 
+    if (position == -1) {
+        printf("Produit introuvable dans le catalogue.\n");
+        return 0;
+    }
+
+    /* Verifier le stock disponible */
+    if (nouvelleQuantite > produits[position].quantite) {
+        printf("Erreur : stock insuffisant. Stock disponible : %d\n",
+               produits[position].quantite);
+        return 0;
+    }
+
+    /* Modifier la quantite dans le panier */
+    for (i = 0; i < p->nombreLignes; i++) {
+        if (p->lignes[i].idProduit == idProduit) {
+            p->lignes[i].quantite = nouvelleQuantite;
             p->montantTotal = calculerTotal(p);
 
             printf("Quantite modifiee avec succes.\n");
@@ -124,6 +139,7 @@ int modifierQuantite(Panier *p, int idProduit, int nouvelleQuantite)
     printf("Produit introuvable dans le panier.\n");
     return 0;
 }
+
 // Supprimer un produit du panier
 int supprimerDuPanier(Panier *p, int idProduit)
 {
@@ -133,7 +149,7 @@ int supprimerDuPanier(Panier *p, int idProduit)
     {
         if (p->lignes[i].idProduit == idProduit)
         {
-            // Decaler les elements vers la gauche
+            // Decaler des element 
             for (j = i; j < p->nombreLignes - 1; j++)
             {
                 p->lignes[j] = p->lignes[j + 1];
@@ -167,7 +183,6 @@ int supprimerDuPanier(Panier *p, int idProduit)
     printf("Produit introuvable dans le panier.\n");
     return 0;
 }
-// Calculer le montant total du panier
 float calculerTotal(Panier *p)
 {
     int i;
@@ -181,7 +196,6 @@ float calculerTotal(Panier *p)
 
     return total;
 }
-// Afficher le contenu du panier
 void afficherPanier(Panier *p)
 {
     int i;
