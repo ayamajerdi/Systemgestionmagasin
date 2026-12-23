@@ -7,11 +7,13 @@
 #include "vente.h"
 
 
+/* Afficher le ticket d'une vente */
 void afficherTicket(Vente *v)
 {
     int i;
 
     printf("\n========== TICKET DE VENTE ==========\n");
+
     printf("Numero de vente : %d\n", v->idVente);
     printf("Date : %s\n", v->date);
 
@@ -34,8 +36,10 @@ void afficherTicket(Vente *v)
     }
 
     printf("TOTAL PAYE : %.2f DT\n", v->montantTotal);
+
     printf("====================================\n");
 }
+
 
 /* Liberer la memoire d'une vente */
 void libererVente(Vente *v)
@@ -53,14 +57,132 @@ void libererVente(Vente *v)
 }
 
 
+/* Enregistrer une vente dans ventes.txt */
+int enregistrerVente(const Vente *v)
+{
+    FILE *f;
+    int i;
+
+    f = fopen("ventes.txt", "a");
+
+    if (f == NULL)
+    {
+        printf("Erreur : impossible d'ouvrir ventes.txt.\n");
+        return 0;
+    }
+
+    /* Enregistrer les informations generales */
+    if (fprintf(f, "%d|%s|%.2f|%d\n",
+                v->idVente,
+                v->date,
+                v->montantTotal,
+                v->nombreLignes) < 0)
+    {
+        fclose(f);
+        return 0;
+    }
+
+    /* Enregistrer les details des produits vendus */
+    for (i = 0; i < v->nombreLignes; i++)
+    {
+        if (fprintf(f, "%d|%d|%.2f\n",
+                    v->lignes[i].idProduit,
+                    v->lignes[i].quantite,
+                    v->lignes[i].prixUnitaire) < 0)
+        {
+            fclose(f);
+            return 0;
+        }
+    }
+
+    if (fclose(f) != 0)
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+
+/* Afficher toutes les ventes enregistrees */
+void afficherHistorique(void)
+{
+    FILE *f;
+
+    int idVente;
+    int nombreLignes;
+
+    int i;
+    int idProduit;
+    int quantite;
+
+    float montantTotal;
+    float prixUnitaire;
+
+    char date[20];
+
+    f = fopen("ventes.txt", "r");
+
+    if (f == NULL)
+    {
+        printf("\nAucune vente enregistree.\n");
+        return;
+    }
+
+    printf("\n========== HISTORIQUE DES VENTES ==========\n");
+
+    while (fscanf(f, "%d|%19[^|]|%f|%d",
+                  &idVente,
+                  date,
+                  &montantTotal,
+                  &nombreLignes) == 4)
+    {
+        printf("\nNumero de vente : %d\n", idVente);
+        printf("Date : %s\n", date);
+
+        printf("------------------------------------\n");
+
+        for (i = 0; i < nombreLignes; i++)
+        {
+            if (fscanf(f, "%d|%d|%f",
+                       &idProduit,
+                       &quantite,
+                       &prixUnitaire) != 3)
+            {
+                printf("Erreur de lecture du fichier.\n");
+                fclose(f);
+                return;
+            }
+
+            printf("Produit ID : %d\n", idProduit);
+            printf("Quantite : %d\n", quantite);
+
+            printf("Prix unitaire : %.2f DT\n",
+                   prixUnitaire);
+
+            printf("Sous-total : %.2f DT\n",
+                   quantite * prixUnitaire);
+
+            printf("------------------------------------\n");
+        }
+
+        printf("TOTAL : %.2f DT\n", montantTotal);
+        printf("====================================\n");
+    }
+
+    fclose(f);
+}
+
+
+/* Confirmer un achat */
 int confirmerAchat(Panier *p, Produit produits[],
                    int nbProduits, int idVente)
 {
     int i, j;
     char choix;
+
     Vente v;
 
-    
     v.idVente = 0;
     v.nombreLignes = 0;
     v.montantTotal = 0;
@@ -110,7 +232,7 @@ int confirmerAchat(Panier *p, Produit produits[],
     v.nombreLignes = p->nombreLignes;
     v.montantTotal = calculerTotal(p);
 
-    /* Allouer la memoire */
+    /* Allouer la memoire pour les lignes de vente */
     v.lignes = malloc(v.nombreLignes * sizeof(LignePanier));
 
     if (v.lignes == NULL)
@@ -137,7 +259,7 @@ int confirmerAchat(Panier *p, Produit produits[],
         strcpy(v.date, "Date inconnue");
     }
 
-  
+    /* Demander la confirmation */
     printf("\nMontant total : %.2f DT\n", v.montantTotal);
     printf("Confirmer l'achat ? (O/N) : ");
 
@@ -156,9 +278,19 @@ int confirmerAchat(Panier *p, Produit produits[],
         return 0;
     }
 
-    /* Paiement  */
+    /* Paiement */
     printf("\nPaiement en cours...\n");
     printf("Paiement accepte !\n");
+
+    /* Enregistrer la vente dans le fichier */
+    if (!enregistrerVente(&v))
+    {
+        printf("Erreur : vente non enregistree.\n");
+        libererVente(&v);
+        return 0;
+    }
+
+    printf("Vente enregistree avec succes !\n");
 
     /* Diminuer le stock apres confirmation */
     for (i = 0; i < p->nombreLignes; i++)
